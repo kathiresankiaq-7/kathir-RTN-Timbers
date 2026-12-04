@@ -5,10 +5,10 @@ pipeline {
 
     environment {
         AWS_DEFAULT_REGION = "us-east-1"
-        S3_BUCKET = "eflow-suji-ani"
+        S3_BUCKET = "raj04.12"
         //GIT_REPO = "https://github.com/Anish-RS/RTN-Anish-Timbers.git"
-        SECRET_ID = "SECRET_ID"
-        CLOUDFRONT_DISTRIBUTION_ID = "E6W572WT7Q5OU"
+        SECRET_ID = "aws-cred"
+        
     }
 
     stages {
@@ -16,8 +16,8 @@ pipeline {
             steps {
                 deleteDir()
                 git branch: "main",
-                    url: "https://github.com/Anish-RS/RTN-Anish-Timbers.git"
-                    //credentialsId: 'jenkins'  // Use your Git repo deploy key
+                    url: "https://github.com/kathiresankiaq-7/kathir-RTN-Timbers.git"
+                    //credentialsId: 'git-cred'  // Use your Git repo deploy key
                     
             }
         }
@@ -41,16 +41,6 @@ pipeline {
                         '''
             }
         }
-        stage('CloudFront Cache Invalidation') {
-            steps {
-                sh '''
-                echo "Creating CloudFront invalidation"
-                aws cloudfront create-invalidation \
-                --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} \
-                --paths "/*"
-               echo " Cache Invalidation completed successfully"    
-                        '''
-            }
-        }        
+                
     }
 }
