@@ -1,56 +1,70 @@
 pipeline {
     agent any
 
-    
-
     environment {
-        AWS_DEFAULT_REGION = "us-east-1"
-        S3_BUCKET = "eflow-suji-ani"
-        //GIT_REPO = "https://github.com/Anish-RS/RTN-Anish-Timbers.git"
-        SECRET_ID = "SECRET_ID"
-        CLOUDFRONT_DISTRIBUTION_ID = "E6W572WT7Q5OU"
+        AWS_REGION = 'us-west-1'
+        S3_BUCKET = 'dec412'
+       
     }
 
     stages {
+
         stage('Checkout') {
             steps {
-                deleteDir()
-                git branch: "main",
-                    url: "https://github.com/Anish-RS/RTN-Anish-Timbers.git"
-                    //credentialsId: 'jenkins'  // Use your Git repo deploy key
-                    
+                git branch: 'main',
+                    credentialsId: 'github-crm-frontend',
+                    url: 'https://github.com/kathiresankiaq-7/kathir-RTN-Timbers.git'
             }
         }
-        
-        stage('Build React App') {
+
+        stage('Install Dependencies') {
             steps {
-                sh '''
-                  npm install
-                  npm run build
-                '''
+                sh 'npm install'
             }
         }
+
+        stage('Build') {
+            steps {
+                sh 'npm run build'
+            }
+        }
+
         stage('Deploy to S3') {
             steps {
-                sh '''
-                aws sts get-caller-identity
-                aws s3 sync dist/ s3://${S3_BUCKET}/ \
-                    --delete \
-                    --exact-timestamps 
-               echo " Deployment completed successfully"    
-                        '''
+                withAWS(
+                    credentials: 'prasanth',
+                    region: "${AWS_REGION}"
+                ) {
+                    sh '''
+                        aws s3 sync build/ s3://${S3_BUCKET}/ --delete
+                    '''
+                }
             }
         }
-        stage('CloudFront Cache Invalidation') {
+
+        stage('CloudFront Invalidation') {
             steps {
-                sh '''
-                echo "Creating CloudFront invalidation"
-                aws cloudfront create-invalidation \
-                --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} \
-                --paths "/*"
-               echo " Cache Invalidation completed successfully"    
-                        '''
+                withAWS(
+                    credentials: 'aws-credentials',
+                    region: "${AWS_REGION}"
+                ) {
+                    sh '''
+                        aws cloudfront create-invalidation \
+                        --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} \
+                        --paths "/*"
+                    '''
+                }
             }
-        }        
+        }
+    }
+
+    post {
+        success {
+            echo 'Frontend deployed successfully!'
+        }
+
+        failure {
+            echo 'Frontend deployment failed!'
+        }
     }
 }
